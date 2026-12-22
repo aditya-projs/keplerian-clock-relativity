@@ -1,0 +1,13 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS files
+.DS_Store
+
+# Third-party reference PDFs (do not redistribute)
+Books/
+Papers/

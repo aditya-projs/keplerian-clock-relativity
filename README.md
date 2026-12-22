@@ -1,0 +1,86 @@
+# Keplerian Clock Relativity
+
+**Dependence of Satellite Relativistic Clock Offsets and Within-Orbit Variations on Semi-Major Axis and Eccentricity**
+
+**Author:** Aditya Mittal (`School: GIIS Abu Dhabi | Grade: 11-B`)
+
+## Overview
+
+Atomic clocks aboard Earth-orbiting satellites tick at a different rate from identical reference clocks on Earth's rotating geoid due to competing **General Relativistic (GR)** gravitational blueshift and **Special Relativistic (SR)** velocity time dilation.
+
+This repository contains the analytical model, Keplerian numerical verification pipeline, unit tests, figure generators, and manuscript build script investigating one central question across orbits with perigee altitude $h_p \ge 300\ \mathrm{km}$:
+
+> *How does the average daily relativistic clock offset, and its variation within one orbit, depend on semi-major axis $a$ and eccentricity $e$?*
+
+### Key Verified Results
+- **GPS circular benchmark ($a = 26,561.75\ \mathrm{km}$):** $+38.575\ \mu\mathrm{s/day}$ net offset ($+45.788\ \mu\mathrm{s/day}$ GR blueshift, $-7.213\ \mu\mathrm{s/day}$ SR velocity slowing; fractional rate $+4.46471 \times 10^{-10}$, matching Ashby 2003).
+- **Circular zero-offset radius:** $a_0 = 9,545.52\ \mathrm{km}$ ($h_0 = 3,167.38\ \mathrm{km}$), matching Ashby (2003, p. 16, Fig. 2).
+- **Eccentricity invariance of the daily mean:** At $O(c^{-2})$, eccentricity $e$ does not alter the orbit-averaged daily offset, which depends solely on semi-major axis $a$.
+- **Within-orbit periodic swing:** Scales as $e\sqrt{a}$, split 50/50 between gravitational and velocity terms via the vis-viva equation, reaching **$762.63\ \mathrm{ns}$** total (**$381.32\ \mathrm{ns}$** gravitational-only) for eccentric Galileo ($e = 0.162, T = 13\ \mathrm{h}$) and **$3,299.60\ \mathrm{ns}$** peak-to-peak for Molniya ($e = 0.720$).
+- **Numerical verification & $J_2$ bounds:** Composite Simpson quadrature ($N = 4,096$) matches analytical weak-field predictions to $1.42 \times 10^{-8}\ \mathrm{ps/day}$ (daily rate) and $8.0 \times 10^{-4}\ \mathrm{ps}$ (waveform), and matches stabilized Schwarzschild integration to $\le 0.058\ \mathrm{ps/day}$. Earth's $J_2$ oblateness induces at most $9.70\ \mathrm{ns/day}$ secularly across the grid.
+
+---
+
+## Visual Overview
+
+### 1. Conceptual Geometry & Altitude Tug-of-War
+![Conceptual diagram of orbital geometry and relativistic tug-of-war by altitude](Results/figures/fig0_grade11_time_dilation_concept.png)
+
+### 2. Literature Benchmarks & Numerical Quadrature Convergence
+![Stage C validation against Ashby 2003 and composite Simpson convergence](Results/figures/fig1_validation_benchmarks.png)
+
+### 3. $(a, e)$ Design Space ($h_p \ge 300\ \mathrm{km}$)
+![Daily clock offset and peak-to-peak periodic swing across the (a, e) design space](Results/figures/fig2_ae_design_space.png)
+
+### 4. Within-Orbit Waveforms & Eccentricity Skew
+![Normalized and physical within-orbit relativistic clock waveforms across regimes](Results/figures/fig3_within_orbit_waveforms.png)
+
+---
+
+## Repository Structure
+
+```text
+.
+├── Code/
+│   ├── constants.py                # WGS-84, Ashby (2003), and orbital catalog constants
+│   ├── relativity_clock.py         # Analytical formulas, Kepler solver, quadrature checks, J2 & errors
+│   ├── run_pipeline.py             # Generates Data/*.csv, Results/summary_metrics.json, provenance.json
+│   ├── make_grade11_diagram.py     # Generates Results/figures/fig0_grade11_time_dilation_concept.png
+│   ├── make_figures.py             # Generates Results/figures/fig1..fig5
+│   ├── build_manuscript_pdf.py     # Compiles Notes/manuscript.md -> Results/manuscript.pdf
+│   ├── rebuild_all.py              # Single-command full rebuild (tests -> pipeline -> figures -> PDF)
+│   └── tests/
+│       └── test_relativity_clock.py # 9 pytest validation and physics checks
+├── Data/                           # Generated CSV datasets (optional / reproducible)
+├── Results/figures/                # Generated PNG figures
+├── requirements.txt
+└── .gitignore
+```
+
+---
+
+## Setup & Usage
+
+### 1. Create a virtual environment and install dependencies
+```zsh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Run the test suite
+```zsh
+pytest -v Code/tests/test_relativity_clock.py
+```
+
+### 3. Run the numerical pipeline and generate figures
+```zsh
+python Code/run_pipeline.py
+python Code/make_grade11_diagram.py
+python Code/make_figures.py
+```
+
+### 4. Full rebuild (if `Notes/manuscript.md` is present)
+```zsh
+python Code/rebuild_all.py
+```
