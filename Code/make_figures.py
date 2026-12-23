@@ -171,7 +171,13 @@ def make_fig2() -> None:
         linewidths=0.9,
         alpha=0.85,
     )
-    ax1.clabel(cs, fmt="%d ns", fontsize=7.2, inline=True)
+    ax1.clabel(
+        cs,
+        fmt="%d ns",
+        fontsize=7.2,
+        inline=True,
+        manual=[(15.5, 0.015), (17.5, 0.055), (14.0, 0.14), (34.5, 0.195), (34.0, 0.39), (38.0, 0.64)],
+    )
 
     # Minimum perigee boundary curve e_max(a)
     e_bound = np.array([max(0.0, max_allowed_eccentricity(a * 1e3)) for a in a_unique])
