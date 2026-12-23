@@ -520,7 +520,7 @@ def run_stage_e_uncertainty() -> dict:
 
 def save_provenance(summary: dict) -> None:
     """Save exact software/platform provenance and summary metrics."""
-    pkgs = ["numpy", "scipy", "matplotlib", "pandas", "pytest", "pymupdf", "mistune"]
+    pkgs = ["numpy", "scipy", "matplotlib", "pandas", "pytest"]
     pkg_versions = {}
     for p in pkgs:
         try:

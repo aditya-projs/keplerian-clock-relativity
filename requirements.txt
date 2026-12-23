@@ -3,5 +3,3 @@ scipy>=1.14
 pandas>=2.2
 matplotlib>=3.9
 pytest>=8.0
-mistune>=3.0
-PyMuPDF>=1.24

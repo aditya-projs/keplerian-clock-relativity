@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-23T06:19:02.763386+00:00",
+  "generated_utc": "2026-12-23T09:24:58.363368+00:00",
   "platform": "macOS-27.3-arm64-arm-64bit",
   "machine": "arm64",
   "python": "3.12.3",
@@ -8,9 +8,7 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2",
     "pandas": "3.1.2",
-    "pytest": "9.2.0",
-    "pymupdf": "2.3",
-    "mistune": "3.4.0"
+    "pytest": "9.2.0"
   },
   "constants": {
     "GM_EARTH_m3_s2": 398600441800000.0,
