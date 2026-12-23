@@ -1,0 +1,23 @@
+{
+  "generated_utc": "2026-12-23T06:19:02.763386+00:00",
+  "platform": "macOS-27.3-arm64-arm-64bit",
+  "machine": "arm64",
+  "python": "3.12.3",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "pandas": "3.1.2",
+    "pytest": "9.2.0",
+    "pymupdf": "2.3",
+    "mistune": "3.4.0"
+  },
+  "constants": {
+    "GM_EARTH_m3_s2": 398600441800000.0,
+    "R_EARTH_EQ_m": 6378137.0,
+    "C_LIGHT_m_s": 299792458.0,
+    "PHI0_OVER_C2_IAU_TT": -6.969290134e-10,
+    "PHI0_OVER_C2_WGS84_EXACT": -6.969283462697084e-10,
+    "MIN_PERIGEE_ALT_m": 300000.0
+  }
+}
