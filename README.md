@@ -8,7 +8,7 @@
 
 Atomic clocks aboard Earth-orbiting satellites tick at a different rate from identical reference clocks on Earth's rotating geoid due to competing **General Relativistic (GR)** gravitational blueshift and **Special Relativistic (SR)** velocity time dilation.
 
-This repository contains the analytical model, Keplerian numerical verification pipeline, unit tests, figure generators, and manuscript build script investigating one central question across orbits with perigee altitude $h_p \ge 300\ \mathrm{km}$:
+This repository contains the analytical model, Keplerian numerical verification pipeline, unit tests, and figure generators investigating one central question across orbits with perigee altitude $h_p \ge 300\ \mathrm{km}$:
 
 > *How does the average daily relativistic clock offset, and its variation within one orbit, depend on semi-major axis $a$ and eccentricity $e$?*
 
@@ -47,7 +47,6 @@ This repository contains the analytical model, Keplerian numerical verification 
 │   ├── run_pipeline.py             # Generates Data/*.csv, Results/summary_metrics.json, provenance.json
 │   ├── make_grade11_diagram.py     # Generates Results/figures/fig0_grade11_time_dilation_concept.png
 │   ├── make_figures.py             # Generates Results/figures/fig1..fig5
-│   ├── build_manuscript_pdf.py     # (removed) Manuscript PDF builder
 │   ├── rebuild_all.py              # Single-command full rebuild (tests -> pipeline -> validation -> figures)
 │   └── tests/
 │       └── test_relativity_clock.py # Unit validation and physics checks
@@ -80,7 +79,7 @@ python Code/make_grade11_diagram.py
 python Code/make_figures.py
 ```
 
-### 4. Full rebuild (if `Notes/manuscript.md` is present)
+### 4. Full rebuild
 ```zsh
 python Code/rebuild_all.py
 ```
