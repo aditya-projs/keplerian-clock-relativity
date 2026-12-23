@@ -1,6 +1,6 @@
 # Keplerian Clock Relativity
 
-**Dependence of Satellite Relativistic Clock Offsets and Within-Orbit Variations on Semi-Major Axis and Eccentricity**
+**Semi-Major Axis, Eccentricity, and $J_2$ Oblateness Effects on Relativistic Satellite Clock Offsets: Analytical Scaling and GNSS Cross-Checks**
 
 **Author:** Aditya Mittal (`School: GIIS Abu Dhabi | Grade: 11`)
 
