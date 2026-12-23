@@ -2,7 +2,7 @@
 
 **Dependence of Satellite Relativistic Clock Offsets and Within-Orbit Variations on Semi-Major Axis and Eccentricity**
 
-**Author:** Aditya Mittal (`School: GIIS Abu Dhabi | Grade: 11-B`)
+**Author:** Aditya Mittal (`School: GIIS Abu Dhabi | Grade: 11`)
 
 ## Overview
 
