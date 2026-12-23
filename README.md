@@ -47,8 +47,8 @@ This repository contains the analytical model, Keplerian numerical verification 
 │   ├── run_pipeline.py             # Generates Data/*.csv, Results/summary_metrics.json, provenance.json
 │   ├── make_grade11_diagram.py     # Generates Results/figures/fig0_grade11_time_dilation_concept.png
 │   ├── make_figures.py             # Generates Results/figures/fig1..fig5
-│   ├── build_manuscript_pdf.py     # Compiles Notes/manuscript.md -> Results/manuscript.pdf
-│   ├── rebuild_all.py              # Single-command full rebuild (tests -> pipeline -> figures -> PDF)
+│   ├── build_manuscript_pdf.py     # (removed) Manuscript PDF builder
+│   ├── rebuild_all.py              # Single-command full rebuild (tests -> pipeline -> validation -> figures)
 │   └── tests/
 │       └── test_relativity_clock.py # Unit validation and physics checks
 ├── Data/                           # Generated CSV datasets (optional / reproducible)

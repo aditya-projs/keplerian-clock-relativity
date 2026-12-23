@@ -1,4 +1,4 @@
-"""Rebuild the entire project from scratch: tests -> data -> figures -> PDF manuscript."""
+"""Rebuild the entire project from scratch: tests -> data -> validation -> figures."""
 
 from __future__ import annotations
 
@@ -21,7 +21,6 @@ def main() -> None:
     run_step("2b. Run real CODE MGEX Galileo E14/E18 validation", [PYTHON, "Code/validate_real_mgex.py"])
     run_step("3a. Generate Grade 11 diagram", [PYTHON, "Code/make_grade11_diagram.py"])
     run_step("3b. Generate publication figures", [PYTHON, "Code/make_figures.py"])
-    run_step("4. Compile Results/manuscript.pdf", [PYTHON, "Code/build_manuscript_pdf.py"])
     print("=== Full rebuild complete ===")
 
 
