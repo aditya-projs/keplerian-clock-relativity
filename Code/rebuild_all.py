@@ -17,7 +17,8 @@ def run_step(label: str, cmd: list[str]) -> None:
 
 def main() -> None:
     run_step("1. Run pytest unit & validation suite", [PYTHON, "-m", "pytest", "-v", "Code/tests/test_relativity_clock.py"])
-    run_step("2. Run numerical simulation & uncertainty pipeline", [PYTHON, "Code/run_pipeline.py"])
+    run_step("2a. Run numerical simulation & uncertainty pipeline", [PYTHON, "Code/run_pipeline.py"])
+    run_step("2b. Run real CODE MGEX Galileo E14/E18 validation", [PYTHON, "Code/validate_real_mgex.py"])
     run_step("3a. Generate Grade 11 diagram", [PYTHON, "Code/make_grade11_diagram.py"])
     run_step("3b. Generate publication figures", [PYTHON, "Code/make_figures.py"])
     run_step("4. Compile Results/manuscript.pdf", [PYTHON, "Code/build_manuscript_pdf.py"])

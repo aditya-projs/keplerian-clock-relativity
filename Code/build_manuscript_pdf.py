@@ -87,9 +87,12 @@ def latex_to_html(expr: str, display: bool = False) -> str:
     s = s.replace(r"\left(", "(").replace(r"\right)", ")")
     s = s.replace(r"\left[", "[").replace(r"\right]", "]")
     s = s.replace(r"\left", "").replace(r"\right", "")
+    s = s.replace(r"\ddot{\mathbf{r}}", "<strong>r</strong>&#776;")
+    s = s.replace(r"\ddot{r}", "r&#776;")
     s = s.replace(r"\dot{r}", "r&#775;")
     s = s.replace(r"\dot{\theta}", "&theta;&#775;")
     s = s.replace(r"\dot{\phi}", "&phi;&#775;")
+    s = s.replace(r"\dot{\omega}", "&omega;&#775;")
     s = s.replace(r"_\infty", "<sub>&infin;</sub>")
     s = s.replace(r"_{\infty}", "<sub>&infin;</sub>")
     s = s.replace(r"^\circ", "&deg;").replace(r"\circ", "&deg;")
@@ -105,6 +108,7 @@ def latex_to_html(expr: str, display: bool = False) -> str:
         (r"\rangle", "&rang;"),
         (r"\epsilon", "&epsilon;"),
         (r"\Delta", "&Delta;"),
+        (r"\delta", "&delta;"),
         (r"\Phi", "&Phi;"),
         (r"\Omega", "&Omega;"),
         (r"\omega", "&omega;"),
@@ -130,6 +134,8 @@ def latex_to_html(expr: str, display: bool = False) -> str:
         (r"\right\rangle", "&rang;"),
         (r"\to", "&rarr;"),
         (r"\cdot", "&middot;"),
+        (r"\nabla", "&nabla;"),
+        (r"\arcsin", " arcsin "),
         (r"\sin", " sin "),
         (r"\cos", " cos "),
         (r"\max", "max"),
@@ -214,24 +220,24 @@ def main() -> None:
     <html>
     <head>
     <style>
-      body {{ font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; line-height: 1.5; color: #1a1a1a; }}
-      h1 {{ font-size: 13.8pt; color: #0b2545; border-bottom: 1.5px solid #0b2545; padding-bottom: 4px; margin-bottom: 7px; }}
-      h2 {{ font-size: 11.0pt; color: #13315c; margin-top: 12px; margin-bottom: 5px; }}
-      h3 {{ font-size: 9.7pt; color: #1d4e89; margin-top: 9px; margin-bottom: 4px; }}
-      p {{ margin: 4.5px 0; }}
-      ul, ol {{ margin: 4.5px 0 6.5px 18px; padding: 0; }}
-      li {{ margin: 2.5px 0; }}
-      blockquote {{ margin: 5px 12px; padding: 4px 10px; background-color: #f1f5f9; border-left: 3px solid #13315c; font-style: italic; }}
-      table {{ border-collapse: collapse; width: 100%; margin: 6.5px 0; font-size: 7.8pt; }}
-      th, td {{ border: 0.5px solid #cbd5e1; padding: 3.5px 4.5px; text-align: left; }}
-      th {{ background-color: #eef3f8; font-weight: bold; }}
-      table.eqtable {{ width: 100%; margin: 5.5px 0 7.5px 0; border-collapse: collapse; background-color: #f8fafc; }}
+      body {{ font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; line-height: 1.5; color: #000000; }}
+      h1 {{ font-size: 13.8pt; color: #000000; border-bottom: 1.5px solid #000000; padding-bottom: 4px; margin-bottom: 7px; }}
+      h2 {{ font-size: 11.0pt; color: #000000; margin-top: 10px; margin-bottom: 4px; }}
+      h3 {{ font-size: 9.7pt; color: #000000; margin-top: 8px; margin-bottom: 3px; }}
+      p {{ margin: 4.2px 0; }}
+      ul, ol {{ margin: 4px 0 6px 18px; padding: 0; }}
+      li {{ margin: 2.2px 0; }}
+      blockquote {{ margin: 6px 0; padding: 6px 10px; border: 1px solid #000000; border-radius: 4px; font-style: italic; color: #000000; background: none; }}
+      table {{ border-collapse: collapse; width: 100%; margin: 5px 0; font-size: 7.8pt; color: #000000; }}
+      th, td {{ border: 0.5px solid #000000; padding: 3px 4.5px; text-align: left; }}
+      th {{ font-weight: bold; }}
+      table.eqtable {{ width: 100%; margin: 5.5px 0 7.5px 0; border-collapse: collapse; }}
       table.eqtable td {{ border: none; padding: 4.5px 8px; }}
-      td.eqmain {{ text-align: center; font-size: 9.8pt; border-left: 2px solid #cbd5e1 !important; }}
-      td.eqtag {{ text-align: right; width: 34px; font-size: 9.1pt; color: #334155; }}
+      td.eqmain {{ text-align: center; font-size: 9.8pt; }}
+      td.eqtag {{ text-align: right; width: 34px; font-size: 9.1pt; color: #000000; }}
       img {{ max-width: 100%; max-height: 270px; width: auto; margin: 5.5px auto 2.5px auto; display: block; }}
-      .caption {{ font-size: 8.1pt; color: #334155; margin: 2px 0 7px 0; line-height: 1.28; }}
-      code {{ font-family: Courier, monospace; font-size: 7.8pt; background-color: #f1f5f9; padding: 1px 2px; }}
+      .caption {{ font-size: 8.1pt; color: #000000; margin: 2px 0 7px 0; line-height: 1.28; page-break-before: avoid; }}
+      code {{ font-family: Courier, monospace; font-size: 7.8pt; color: #000000; padding: 0; }}
     </style>
     </head>
     <body>{html_body}</body>

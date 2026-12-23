@@ -29,12 +29,14 @@ from constants import (
     C_LIGHT,
     GALILEO_ECC_A_M,
     GM_EARTH,
+    J2_EARTH,
     MIN_PERIGEE_ALT_M,
     MIN_PERIGEE_RADIUS_M,
     ORBIT_CATALOG,
     PHI0_OVER_C2,
     PHI0_OVER_C2_ASHBY_ROUNDED,
     PHI0_OVER_C2_IAU_TT,
+    PHI0_OVER_C2_WGS84_EXACT,
     R_EARTH_EQ,
     SECONDS_PER_DAY,
 )
@@ -47,15 +49,22 @@ from relativity_clock import (
     analytical_within_orbit_offset_ns,
     apogee_radius_m,
     check_orbit_numerically,
+    find_j2_magic_inclination_deg,
     instantaneous_kepler_state,
     j2_clock_perturbation,
+    j2_secular_analytical_ns_per_day,
+    j2_short_period_semi_major_axis_amp_m,
     max_allowed_eccentricity,
     orbital_period_s,
     perigee_altitude_m,
+    propagate_orbit_and_proper_time,
     propagate_uncertainties,
+    propagate_uncertainty_budget,
     schwarzschild_rate_minus_one,
+    verify_j2_definitions_ode,
     weak_field_rate_minus_one,
     zero_offset_circular_radius_m,
+    zero_offset_radius_with_j2_m,
 )
 
 
@@ -104,18 +113,104 @@ def run_stage_c_validation() -> dict:
             )
     pd.DataFrame(conv_rows).to_csv(DATA_DIR / "stage_c_convergence.csv", index=False)
 
+    # 5. Truly independent 3D Cartesian ODE propagation (DOP853, rtol=1e-12)
+    ode_cases = [
+        ("LEO (ISS-like)", R_EARTH_EQ + 420.0e3, 0.0005, 51.6),
+        ("GPS (e = 0.01)", 26561.75e3, 0.01, 55.0),
+        ("Galileo (eccentric 5/6)", GALILEO_ECC_A_M, 0.162, 49.85),
+        ("Molniya (HEO)", 26600.0e3, 0.72, 63.4),
+    ]
+    ode_rows = []
+    for label, a_m, ecc, inc in ode_cases:
+        res_m = propagate_orbit_and_proper_time(a_m, ecc, inc, model="monopole")
+        res_1pn = propagate_orbit_and_proper_time(a_m, ecc, inc, model="1pn")
+        res_j2_fixed = propagate_orbit_and_proper_time(a_m, ecc, inc, model="j2", match_energy=False, n_orbits=1)
+        res_j2_emat = propagate_orbit_and_proper_time(a_m, ecc, inc, model="j2", match_energy=True, n_orbits=10)
+        ode_rows.append(
+            {
+                "orbit": label,
+                "a_km": a_m / 1e3,
+                "e": ecc,
+                "inclination_deg": inc,
+                "daily_ana_us": res_m.daily_ana_us,
+                "daily_ode_monopole_us": res_m.daily_ode_us,
+                "monopole_vs_ana_ps_day": res_m.daily_diff_ps_per_day,
+                "monopole_waveform_diff_ps": res_m.max_waveform_diff_ps,
+                "daily_ode_1pn_us": res_1pn.daily_ode_us,
+                "1pn_minus_monopole_ps_day": (res_1pn.daily_ode_us - res_m.daily_ode_us) * 1e6,
+                "j2_fixed_ic_minus_mono_ns_day": (res_j2_fixed.daily_ode_us - res_m.daily_ode_us) * 1e3,
+                "j2_emat_10orb_minus_mono_ns_day": (res_j2_emat.daily_ode_us - res_m.daily_ode_us) * 1e3,
+                "j2_static_analytical_ns_day": j2_secular_analytical_ns_per_day(a_m, ecc, inc, definition="static_potential"),
+                "j2_energy_4x_analytical_ns_day": j2_secular_analytical_ns_per_day(a_m, ecc, inc, definition="total_energy"),
+                "j2_bk_7x_analytical_ns_day": j2_secular_analytical_ns_per_day(a_m, ecc, inc, definition="brouwer_kozai"),
+                "pp_ana_ns": res_m.pp_ana_ns,
+                "pp_ode_monopole_ns": res_m.pp_ode_ns,
+                "pp_ode_j2_fixed_ns": res_j2_fixed.pp_ode_ns,
+            }
+        )
+    ode_df = pd.DataFrame(ode_rows)
+    ode_df.to_csv(DATA_DIR / "stage_c_ode_verification.csv", index=False)
+
+    # 6. Multi-orbit DOP853 verification of J2 and J2+1PN semi-major axis definitions (4x a_E vs 7x a_BK)
+    j2_ode_rows = []
+    for label, a_m, ecc, inc in [
+        ("Zero-offset (Ashby)", 9545.0e3, 0.0, 0.0),
+        ("LEO (ISS-like)", R_EARTH_EQ + 420.0e3, 0.0005, 51.6),
+        ("GPS (e = 0.01)", 26561.75e3, 0.01, 55.0),
+        ("Galileo (eccentric 5/6)", GALILEO_ECC_A_M, 0.162, 49.85),
+        ("Molniya (HEO)", 26600.0e3, 0.72, 63.4),
+    ]:
+        for with_1pn in (False, True):
+            jr = verify_j2_definitions_ode(a_m, ecc, inc, n_orbits=35, with_1pn=with_1pn)
+            j2_ode_rows.append(
+                {
+                    "orbit": label,
+                    "a_init_km": a_m / 1e3,
+                    "e": ecc,
+                    "inclination_deg": inc,
+                    "with_1pn": with_1pn,
+                    "a_E_km": jr.a_E_m / 1e3,
+                    "a_BK_km": jr.a_BK_m / 1e3,
+                    "a_osc_mean_km": jr.a_osc_mean_m / 1e3,
+                    "daily_ode_us": jr.daily_ode_us,
+                    "j2_ode_vs_aE_ns_day": jr.j2_ode_vs_aE_ns_day,
+                    "j2_ana_4x_ns_day": jr.j2_ana_4x_ns_day,
+                    "j2_ode_vs_aBK_ns_day": jr.j2_ode_vs_aBK_ns_day,
+                    "j2_ode_vs_aosc_ns_day": jr.j2_ode_vs_aosc_ns_day,
+                    "j2_ana_7x_ns_day": jr.j2_ana_7x_ns_day,
+                    "j2_static_1x_ns_day": jr.j2_static_1x_ns_day,
+                }
+            )
+    pd.DataFrame(j2_ode_rows).to_csv(DATA_DIR / "stage_c_j2_definitions_ode.csv", index=False)
+
+    # Weak-field expansion bounds across h_p >= 300 km domain
+    a_e075 = MIN_PERIGEE_RADIUS_M / (1.0 - 0.75)
+    max_v2_c2_grid = GM_EARTH * (2.0 / MIN_PERIGEE_RADIUS_M - 1.0 / a_e075) / (C_LIGHT**2)
+    max_v2_c2_general = 2.0 * GM_EARTH / (MIN_PERIGEE_RADIUS_M * C_LIGHT**2)
+    max_rs_r = 2.0 * GM_EARTH / (MIN_PERIGEE_RADIUS_M * C_LIGHT**2)
+    eps_max_general = max_rs_r + max_v2_c2_general
+    c4_remainder_ps_day = ((eps_max_general**2) / 8.0) * SECONDS_PER_DAY * 1e12
+
     return {
         "gps_a_km": a_gps / 1e3,
         "gps_net_frac_ashby_phi0": net_ash,
-        "gps_net_frac_wgs84": net_wgs,
+        "gps_net_frac_iau_lg": net_wgs,
         "gps_grav_daily_us": g_us,
         "gps_vel_daily_us": v_us,
         "gps_net_daily_us": net_us,
-        "zero_offset_a_km_wgs84": a_zero_m / 1e3,
-        "zero_offset_alt_km_wgs84": (a_zero_m - R_EARTH_EQ) / 1e3,
+        "zero_offset_a_km_iau_lg": a_zero_m / 1e3,
+        "zero_offset_alt_km_iau_lg": (a_zero_m - R_EARTH_EQ) / 1e3,
+        "zero_offset_a_km_wgs84": zero_offset_circular_radius_m(phi0_over_c2=PHI0_OVER_C2_WGS84_EXACT) / 1e3,
         "zero_offset_a_km_ashby_phi0": a_zero_ashby_m / 1e3,
         "gps_e001_amp_ns": gps_e001_amp_ns,
         "gps_e001_pp_ns": 2.0 * gps_e001_amp_ns,
+        "ode_max_monopole_vs_ana_ps_day": float(ode_df["monopole_vs_ana_ps_day"].abs().max()),
+        "ode_max_monopole_waveform_ps": float(ode_df["monopole_waveform_diff_ps"].max()),
+        "ode_max_1pn_shift_ps_day": float(ode_df["1pn_minus_monopole_ps_day"].abs().max()),
+        "max_v2_c2_grid": max_v2_c2_grid,
+        "max_v2_c2_general": max_v2_c2_general,
+        "max_rs_r_general": max_rs_r,
+        "c4_binomial_remainder_ps_day": c4_remainder_ps_day,
     }
 
 
@@ -319,21 +414,37 @@ def run_stage_d_investigation() -> dict:
 
 
 def run_stage_e_uncertainty() -> dict:
-    """Quantify J2 oblateness, geoid convention, and parameter uncertainty propagation."""
+    """Quantify J2 oblateness, geoid convention, and decomposed parameter uncertainty budget."""
     rows = []
     # Compare operational precision (sigma_a = 5 m, sigma_e = 1e-6) vs preliminary (100 m, 1e-4)
     for orb in ORBIT_CATALOG:
         sec_j2_ns_day, pp_j2_ps = j2_clock_perturbation(
-            orb.a_m, orb.e, inclination_deg=orb.inclination_deg
+            orb.a_m, orb.e, inclination_deg=orb.inclination_deg, definition="brouwer_kozai"
         )
-        sig_day_op_ns, sig_pp_op_ns = propagate_uncertainties(
-            orb.a_m, orb.e, sigma_a_m=5.0, sigma_e=1e-6
+        sec_j2_ana_7x_ns_day = j2_secular_analytical_ns_per_day(
+            orb.a_m, orb.e, inclination_deg=orb.inclination_deg, definition="brouwer_kozai"
         )
-        sig_day_pre_ns, sig_pp_pre_ns = propagate_uncertainties(
-            orb.a_m, orb.e, sigma_a_m=100.0, sigma_e=1e-4
+        sec_j2_ana_4x_ns_day = j2_secular_analytical_ns_per_day(
+            orb.a_m, orb.e, inclination_deg=orb.inclination_deg, definition="total_energy"
         )
-        _, _, daily_wgs = analytical_daily_offset_us(orb.a_m, phi0_over_c2=PHI0_OVER_C2)
+        sec_j2_ana_1x_ns_day = j2_secular_analytical_ns_per_day(
+            orb.a_m, orb.e, inclination_deg=orb.inclination_deg, definition="static_potential"
+        )
+        da_j2_m = j2_short_period_semi_major_axis_amp_m(orb.a_m, orb.inclination_deg)
+        d_day_da_ns_per_m = SECONDS_PER_DAY * (1.5 * GM_EARTH / (orb.a_m**2 * C_LIGHT**2)) * 1e9
+        da_j2_rate_ns_day = da_j2_m * d_day_da_ns_per_m
+        aE_minus_aBK_m = (
+            J2_EARTH
+            * (R_EARTH_EQ**2)
+            * (3.0 * (math.sin(math.radians(orb.inclination_deg)) ** 2) - 2.0)
+            / (2.0 * orb.a_m * ((1.0 - orb.e**2) ** 1.5))
+        )
+
+        b_op = propagate_uncertainty_budget(orb.a_m, orb.e, sigma_a_m=5.0, sigma_e=1e-6)
+        b_pre = propagate_uncertainty_budget(orb.a_m, orb.e, sigma_a_m=100.0, sigma_e=1e-4)
+
         _, _, daily_iau = analytical_daily_offset_us(orb.a_m, phi0_over_c2=PHI0_OVER_C2_IAU_TT)
+        _, _, daily_wgs = analytical_daily_offset_us(orb.a_m, phi0_over_c2=PHI0_OVER_C2_WGS84_EXACT)
         diff_phi0_ns_day = abs(daily_iau - daily_wgs) * 1e3
 
         num = check_orbit_numerically(orb.a_m, orb.e, n_steps=4096)
@@ -345,11 +456,21 @@ def run_stage_e_uncertainty() -> dict:
                 "e": orb.e,
                 "inclination_deg": orb.inclination_deg,
                 "j2_secular_ns_day": sec_j2_ns_day,
+                "j2_secular_analytical_ns_day": sec_j2_ana_7x_ns_day,
+                "j2_secular_energy_4x_ns_day": sec_j2_ana_4x_ns_day,
+                "j2_secular_static_1x_ns_day": sec_j2_ana_1x_ns_day,
                 "j2_periodic_pp_ps": pp_j2_ps,
-                "sigma_daily_op_ns_day": sig_day_op_ns,
-                "sigma_pp_op_ps": sig_pp_op_ns * 1e3,
-                "sigma_daily_pre_ns_day": sig_day_pre_ns,
-                "sigma_pp_pre_ns": sig_pp_pre_ns,
+                "j2_short_period_da_m": da_j2_m,
+                "j2_short_period_rate_ns_day": da_j2_rate_ns_day,
+                "aE_minus_aBK_m": aE_minus_aBK_m,
+                "sigma_day_op_a_ns": b_op.sigma_day_a_ns,
+                "sigma_day_op_gm_ns": b_op.sigma_day_gm_ns,
+                "sigma_daily_op_ns_day": b_op.sigma_day_total_ns,
+                "sigma_pp_op_ps": b_op.sigma_pp_total_ns * 1e3,
+                "sigma_day_pre_a_ns": b_pre.sigma_day_a_ns,
+                "sigma_day_pre_gm_ns": b_pre.sigma_day_gm_ns,
+                "sigma_daily_pre_ns_day": b_pre.sigma_day_total_ns,
+                "sigma_pp_pre_ns": b_pre.sigma_pp_total_ns,
                 "phi0_wgs_vs_iau_ns_day": diff_phi0_ns_day,
                 "sch_vs_wf_daily_ps_day": num.daily_err_sch_ps_per_day,
                 "sch_vs_wf_waveform_ps": num.max_waveform_err_sch_ps,
@@ -358,11 +479,38 @@ def run_stage_e_uncertainty() -> dict:
     df = pd.DataFrame(rows)
     df.to_csv(DATA_DIR / "stage_e_uncertainty_j2.csv", index=False)
 
+    # Zero-offset circular radius shift from J2 across inclinations
+    magic_inc = find_j2_magic_inclination_deg()
+    a_zero_mono_km = zero_offset_circular_radius_m() / 1e3
+    shift_rows = []
+    for inc in [0.0, 49.85, 51.6, magic_inc, 55.0, 90.0]:
+        a_j2_km = zero_offset_radius_with_j2_m(inc) / 1e3
+        shift_rows.append(
+            {
+                "inclination_deg": inc,
+                "a_zero_mono_km": a_zero_mono_km,
+                "a_zero_with_j2_km": a_j2_km,
+                "j2_radius_shift_km": a_j2_km - a_zero_mono_km,
+            }
+        )
+    pd.DataFrame(shift_rows).to_csv(DATA_DIR / "stage_e_j2_zero_offset_shifts.csv", index=False)
+
     return {
         "max_j2_secular_ns_day": float(df["j2_secular_ns_day"].abs().max()),
         "max_j2_periodic_pp_ps": float(df["j2_periodic_pp_ps"].max()),
+        "galileo_ecc_j2_secular_ns_day": float(
+            df.loc[df["name"] == "Galileo (eccentric 5/6)", "j2_secular_ns_day"].iloc[0]
+        ),
         "galileo_ecc_j2_pp_ps": float(
             df.loc[df["name"] == "Galileo (eccentric 5/6)", "j2_periodic_pp_ps"].iloc[0]
+        ),
+        "j2_magic_inclination_deg": magic_inc,
+        "j2_zero_offset_shift_eq_km": float(shift_rows[0]["j2_radius_shift_km"]),
+        "gps_sigma_daily_op_ns_day": float(
+            df.loc[df["name"] == "GPS (e = 0.01)", "sigma_daily_op_ns_day"].iloc[0]
+        ),
+        "iss_sigma_daily_op_ns_day": float(
+            df.loc[df["name"] == "LEO (ISS-like)", "sigma_daily_op_ns_day"].iloc[0]
         ),
         "phi0_wgs_vs_iau_ns_day": float(df["phi0_wgs_vs_iau_ns_day"].iloc[0]),
         "max_sch_vs_wf_daily_ps_day": float(df["sch_vs_wf_daily_ps_day"].max()),
@@ -390,7 +538,8 @@ def save_provenance(summary: dict) -> None:
             "GM_EARTH_m3_s2": GM_EARTH,
             "R_EARTH_EQ_m": R_EARTH_EQ,
             "C_LIGHT_m_s": C_LIGHT,
-            "PHI0_OVER_C2_WGS84": PHI0_OVER_C2,
+            "PHI0_OVER_C2_IAU_TT": PHI0_OVER_C2,
+            "PHI0_OVER_C2_WGS84_EXACT": PHI0_OVER_C2_WGS84_EXACT,
             "MIN_PERIGEE_ALT_m": MIN_PERIGEE_ALT_M,
         },
     }

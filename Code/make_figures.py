@@ -17,7 +17,7 @@ FIG_DIR = ROOT / "Results" / "figures"
 if str(CODE_DIR) not in sys.path:
     sys.path.insert(0, str(CODE_DIR))
 
-from constants import MIN_PERIGEE_RADIUS_M, R_EARTH_EQ
+from constants import C_LIGHT, GM_EARTH, MIN_PERIGEE_RADIUS_M, R_EARTH_EQ
 from relativity_clock import (
     analytical_daily_offset_us,
     analytical_peak_to_peak_ns,
@@ -156,9 +156,10 @@ def make_fig2() -> None:
 
     # Contour lines in physical ns
     A_mesh, E_mesh = np.meshgrid(a_unique, e_unique)
+    coeff_ns_per_sqrt_m = (4.0 * np.sqrt(GM_EARTH) / (C_LIGHT**2)) * 1e9
     pp_exact = np.where(
         A_mesh * (1.0 - E_mesh) >= MIN_PERIGEE_RADIUS_M / 1e3,
-        2.0 * 0.44428 * E_mesh * np.sqrt(A_mesh * 1e3),
+        coeff_ns_per_sqrt_m * E_mesh * np.sqrt(A_mesh * 1e3),
         np.nan,
     )
     cs = ax1.contour(
@@ -387,23 +388,25 @@ def make_fig5() -> None:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.2))
 
-    # Panel (a): Daily offset perturbations & uncertainties (ns/day)
+    # Panel (a): Daily offset perturbations & decomposed uncertainties (ns/day)
     j2_sec = np.maximum(sub["j2_secular_ns_day"].abs().to_numpy(), 1e-4)
-    sig_op = sub["sigma_daily_op_ns_day"].to_numpy()
+    sig_a = sub["sigma_day_op_a_ns"].to_numpy()
+    sig_gm = sub["sigma_day_op_gm_ns"].to_numpy()
     sch_diff = np.maximum(sub["sch_vs_wf_daily_ps_day"].to_numpy() / 1e3, 1e-6)  # ps/d -> ns/d
 
-    ax1.bar(x - w, j2_sec, width=w, color="#d95f02", label="Earth $J_2$ secular shift")
-    ax1.bar(x, sig_op, width=w, color="#1f78b4", label="Param. uncertainty ($\\sigma_a=5$ m, $GM, \\Phi_0$)")
+    ax1.bar(x - w, j2_sec, width=w, color="#d95f02", label="Earth $J_2$ secular ($a_{\\mathrm{BK}}$, Ashby Eq. 85)")
+    ax1.bar(x, sig_a, width=w, color="#1f78b4", label="Orbit unc. $\\sigma_a = 5$ m (dominant)")
+    ax1.bar(x, sig_gm, width=w, bottom=sig_a, color="#a6cee3", label="$GM_E$ unc. (<= 0.0002 ns/d)")
     ax1.bar(x + w, sch_diff, width=w, color="#1b9e77", label="Exact Schwarzschild vs. $O(c^{-2})$")
-    ax1.axhline(sub["phi0_wgs_vs_iau_ns_day"].iloc[0], color="#666666", ls="--", lw=1.1, label="WGS-84 vs. IAU TT $\\Phi_0$ (0.058 ns/d)")
+    ax1.axhline(sub["phi0_wgs_vs_iau_ns_day"].iloc[0], color="#666666", ls="--", lw=1.1, label="WGS-84 vs. IAU $L_G$ (0.058 ns/d)")
 
     ax1.set_yscale("log")
-    ax1.set_ylim(1e-5, 40.0)
+    ax1.set_ylim(1e-5, 450.0)
     ax1.set_xticks(x)
     ax1.set_xticklabels(short_names, fontsize=7.5)
     ax1.set_ylabel("Magnitude of daily shift / uncertainty (ns/day)")
-    ax1.set_title("(a) Secular Error Budget Across Orbital Regimes")
-    ax1.legend(loc="upper right", fontsize=7.1, frameon=True, framealpha=0.92)
+    ax1.set_title("(a) Secular Error Budget & Decomposed Uncertainty")
+    ax1.legend(loc="upper right", fontsize=6.9, frameon=True, framealpha=0.92)
 
     # Panel (b): Within-orbit periodic perturbations & uncertainties (ps)
     j2_pp = np.maximum(sub["j2_periodic_pp_ps"].to_numpy(), 1e-4)
@@ -414,10 +417,10 @@ def make_fig5() -> None:
     ax2.bar(x, sig_pp, width=w, color="#1f78b4", label="Param. uncertainty ($\\sigma_e = 10^{-6}$)")
     ax2.bar(x + w, sch_pp, width=w, color="#1b9e77", label="Exact Schwarzschild vs. $O(c^{-2})$")
 
-    # Annotate Galileo 39.6 ps matching Delva et al. (2018, p. 3: 40 ps)
+    # Annotate Galileo 37.5 ps matching Delva et al. (2018, p. 3: ~40 ps)
     gal_idx = 4
     ax2.annotate(
-        "39.6 ps\n(Delva p. 3: ~40 ps)",
+        f"{j2_pp[gal_idx]:.1f} ps\n(Delva p. 3: ~40 ps)",
         xy=(gal_idx - w, j2_pp[gal_idx]),
         xytext=(1.4, 800.0),
         fontsize=7.3,

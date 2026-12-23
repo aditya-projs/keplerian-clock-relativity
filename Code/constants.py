@@ -36,8 +36,10 @@ PHI0_OVER_C2_WGS84_EXACT: float = (
 PHI0_OVER_C2_ASHBY_ROUNDED: float = -6.96927e-10
 PHI0_OVER_C2_IAU_TT: float = -6.969290134e-10
 
-# Default choice for baseline calculations: WGS-84 Eq. (18) exact evaluation
-PHI0_OVER_C2: float = PHI0_OVER_C2_WGS84_EXACT
+# Default choice for baseline calculations: IAU 2000 TT defining constant L_G
+# (L_G = 6.969290134e-10 exact, so Phi_0 / c^2 = -L_G; IERS Conventions 2010).
+# The WGS-84 Eq. (18) derived value (-6.969283463e-10) is retained for comparison.
+PHI0_OVER_C2: float = PHI0_OVER_C2_IAU_TT
 
 
 @dataclass(frozen=True)
@@ -50,10 +52,11 @@ class OrbitPreset:
     reference: str
 
 
-# Eccentric Galileo (GSAT0201/0202) semi-major axis from Delva et al. (2018, p. 2):
-# orbital period T ~ 13 h -> a = (GM * (T / 2pi)^2)^(1/3)
-GALILEO_ECC_PERIOD_S: float = 13.0 * 3600.0
-GALILEO_ECC_A_M: float = (GM_EARTH * (GALILEO_ECC_PERIOD_S / (2.0 * math.pi)) ** 2) ** (1.0 / 3.0)
+# Eccentric Galileo (GSAT0201 / E18 & GSAT0202 / E14) orbital parameters from
+# European GNSS Service Centre (GSC, ref. epoch 2016-11-21, cited in Delva et al. 2018 Ref. 31):
+# a = 27,977.6 km, e = 0.162, i = 49.850 deg (period T ~ 12.937 h ~ 13 h).
+GALILEO_ECC_A_M: float = 27977.6e3
+GALILEO_ECC_PERIOD_S: float = 2.0 * math.pi * math.sqrt(GALILEO_ECC_A_M**3 / GM_EARTH)
 
 ORBIT_CATALOG: tuple[OrbitPreset, ...] = (
     OrbitPreset(
@@ -101,8 +104,8 @@ ORBIT_CATALOG: tuple[OrbitPreset, ...] = (
         regime="MEO",
         a_m=GALILEO_ECC_A_M,
         e=0.162,
-        inclination_deg=55.0,
-        reference="Delva et al. (2018, p. 2)",
+        inclination_deg=49.85,
+        reference="ESA GSC (2016) / Delva et al. (2018, p. 2 & Ref. 31)",
     ),
     OrbitPreset(
         name="Galileo (nominal)",
