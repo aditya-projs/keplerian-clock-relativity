@@ -10,7 +10,7 @@ Atomic clocks aboard Earth-orbiting satellites tick at a different rate from ide
 
 This repository contains the analytical model, Keplerian numerical verification pipeline, unit tests, and figure generators investigating one central question across orbits with perigee altitude $h_p \ge 300\ \mathrm{km}$:
 
-> *How does the average daily relativistic clock offset, and its variation within one orbit, depend on semi-major axis $a$ and eccentricity $e$?*
+> How does the average daily relativistic clock offset, and its variation within one orbit, depend on semi-major axis $a$ and eccentricity $e$?
 
 ### Key Verified Results
 - **GPS circular benchmark ($a = 26,561.75\ \mathrm{km}$):** $+38.575\ \mu\mathrm{s/day}$ net offset ($+45.788\ \mu\mathrm{s/day}$ GR blueshift, $-7.213\ \mu\mathrm{s/day}$ SR velocity slowing; fractional rate $+4.46471 \times 10^{-10}$, matching Ashby 2003).
