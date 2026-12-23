@@ -35,6 +35,12 @@ This repository contains the analytical model, Keplerian numerical verification 
 ### 4. Within-Orbit Waveforms & Eccentricity Skew
 ![Normalized and physical within-orbit relativistic clock waveforms across regimes](Results/figures/fig3_within_orbit_waveforms.png)
 
+### 5. Gravitational vs. Velocity Decomposition (Galileo & Molniya)
+![Instantaneous rate deviation and 50/50 vis-viva decomposition for Galileo and Molniya](Results/figures/fig4_galileo_molniya_decomposition.png)
+
+### 6. $J_2$ Oblateness Perturbations & Operational Uncertainty
+![Secular J2 shift and operational orbital uncertainty budget](Results/figures/fig5_stage_e_perturbations_uncertainty.png)
+
 ---
 
 ## Repository Structure
