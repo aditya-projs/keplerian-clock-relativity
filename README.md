@@ -17,7 +17,7 @@ This repository contains the analytical model, Keplerian numerical verification 
 - **Circular zero-offset radius:** $a_0 = 9,545.52\ \mathrm{km}$ ($h_0 = 3,167.38\ \mathrm{km}$), matching Ashby (2003, p. 16, Fig. 2).
 - **Eccentricity invariance of the daily mean:** At $O(c^{-2})$, eccentricity $e$ does not alter the orbit-averaged daily offset, which depends solely on semi-major axis $a$.
 - **Within-orbit periodic swing:** Scales as $e\sqrt{a}$, split 50/50 between gravitational and velocity terms via the vis-viva equation, reaching **$762.63\ \mathrm{ns}$** total (**$381.32\ \mathrm{ns}$** gravitational-only) for eccentric Galileo ($e = 0.162, T = 13\ \mathrm{h}$) and **$3,299.60\ \mathrm{ns}$** peak-to-peak for Molniya ($e = 0.720$).
-- **Numerical verification & $J_2$ bounds:** Composite Simpson quadrature ($N = 4,096$) matches analytical weak-field predictions to $1.42 \times 10^{-8}\ \mathrm{ps/day}$ (daily rate) and $8.0 \times 10^{-4}\ \mathrm{ps}$ (waveform), and matches stabilized Schwarzschild integration to $\le 0.058\ \mathrm{ps/day}$. Earth's $J_2$ oblateness induces at most $9.70\ \mathrm{ns/day}$ secularly across the grid.
+- **Numerical verification & $J_2$ bounds:** Composite Simpson quadrature ($N = 4,096$) matches analytical weak-field predictions to $1.42 \times 10^{-8}\ \mathrm{ps/day}$ (daily rate) and $8.0 \times 10^{-4}\ \mathrm{ps}$ (waveform), and matches stabilized Schwarzschild integration to $\le 0.058\ \mathrm{ps/day}$. Across $h_p \ge 300\ \mathrm{km}$, Earth's $J_2$ secular shift spans roughly $-198.3$ to $+99.2\ \mathrm{ns/day}$ (Eq. 11, $a_{\mathrm{BK}}$ convention).
 
 ---
 
@@ -50,7 +50,7 @@ This repository contains the analytical model, Keplerian numerical verification 
 │   ├── build_manuscript_pdf.py     # Compiles Notes/manuscript.md -> Results/manuscript.pdf
 │   ├── rebuild_all.py              # Single-command full rebuild (tests -> pipeline -> figures -> PDF)
 │   └── tests/
-│       └── test_relativity_clock.py # 9 pytest validation and physics checks
+│       └── test_relativity_clock.py # Unit validation and physics checks
 ├── Data/                           # Generated CSV datasets (optional / reproducible)
 ├── Results/figures/                # Generated PNG figures
 ├── requirements.txt
